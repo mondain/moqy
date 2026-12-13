@@ -247,6 +247,7 @@ static int run(app_t *app, const char *url, moq_bytes_t *parts, int part_count,
     config.url.data = (const uint8_t *)url;
     config.url.len = strlen(url);
     config.insecure_skip_verify = insecure;
+    config.backend = MOQ_TRANSPORT_BACKEND_QUICST;
     static const moq_version_t draft22 = MOQ_VERSION_DRAFT_22;
     config.versions.struct_size = sizeof(config.versions);
     config.versions.policy = MOQ_VERSION_POLICY_EXACT;

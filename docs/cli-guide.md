@@ -7,8 +7,8 @@ that offers a compatible media catalog. Its video output requires a terminal.
 ## 1. Get the build dependencies
 
 Install a C11 compiler, CMake 3.20 or newer, Git, pkg-config, FFmpeg
-development libraries, SDL2 development files, and the dependencies needed
-by picoquic and picotls. For Debian or Ubuntu, the starting package set is:
+development libraries, SDL2 development files, and Rust 1.91 or newer (from
+[rustup](https://rustup.rs)). For Debian or Ubuntu, the starting package set is:
 
 ```sh
 sudo apt update
@@ -17,27 +17,24 @@ sudo apt install build-essential cmake git pkg-config libssl-dev \
   libsdl2-dev ffmpeg unzip curl
 ```
 
-Keep compatible `moq5`, picoquic, and picotls source trees alongside `moqy`.
-The managed QUIC and WebTransport clients in moq5 require the picoquic source
-tree. If your checkouts are elsewhere, pass their absolute paths to CMake.
+moqy uses [quicst](https://github.com/mondain/quicst) for QUIC and
+WebTransport, through the adapter in `moq5`. Keep both source trees alongside
+`moqy`. If your checkouts are elsewhere, pass their absolute paths to CMake.
 
 ```sh
 mkdir moq-work
 cd moq-work
 git clone https://github.com/mondain/moqy.git
 git clone https://github.com/openmoq/moq5.git
-git clone https://github.com/private-octopus/picoquic.git
-git clone https://github.com/h2o/picotls.git
-git -C moq5 checkout c600ead6167d3070b26daaa97f5a6d31d001dc2a
-git -C picoquic checkout b4075dd184f4ae3276e4347308ffc7b0cfac737f
-git -C picotls checkout f06553b877ada93c860dd1db9002eabf7365292d
-cmake -S picotls -B picotls/build
-cmake --build picotls/build -j
+git clone https://github.com/mondain/quicst.git
+git -C moq5 fetch origin pull/87/head
+git -C moq5 checkout ef10a8fa6605fdb133a481d4483d5fdbd571dbba
+git -C quicst checkout v0.2.0
 ```
 
-These are the moq5, picoquic, and picotls revisions used for the local build
-and relay test. A different `moq5` revision must still define
-`MOQ_VERSION_DRAFT_22`, and picoquic and picotls must be a compatible pair.
+These are the revisions used for the local build and relay test. Once
+[openmoq/moq5#87](https://github.com/openmoq/moq5/pull/87) is merged, a later
+`moq5` revision works if it still defines `MOQ_VERSION_DRAFT_22`.
 
 ## 2. Build and check moqy
 
@@ -46,14 +43,16 @@ From `moq-work`:
 ```sh
 cmake -S moqy -B moqy/build \
   -DMOQ5_SOURCE_DIR="$PWD/moq5" \
-  -DMOQ_PICOQUIC_SOURCE_DIR="$PWD/picoquic" \
-  -DMOQ_PICOTLS_PREFIX="$PWD/picotls/build"
-cmake --build moqy/build --target moqy -j
+  -DMOQY_QUICST_ROOT="$PWD/quicst"
+cmake --build moqy/build -j
 ctest --test-dir moqy/build --output-on-failure
 moqy/build/moqy --help
 ```
 
-The executable is `moqy/build/moqy`; no installation step is needed.
+CMake builds quicst's library with `cargo` on the first run, which downloads its
+Rust dependencies. The executable is `moqy/build/moqy`; no installation step is
+needed. It loads the quicst library from the `quicst` checkout, so keep that
+checkout in place.
 
 ## 3. Connect to a publisher
 
@@ -151,7 +150,8 @@ www.bigbuckbunny.org, licensed under
 | Symptom | Check |
 | --- | --- |
 | CMake cannot find moq5 or draft 22 | Check `MOQ5_SOURCE_DIR` and confirm that checkout defines `MOQ_VERSION_DRAFT_22`. |
-| picoquic or picotls configuration fails | Use a picoquic source tree and a compatible built picotls checkout; verify `MOQ_PICOQUIC_SOURCE_DIR` and `MOQ_PICOTLS_PREFIX`. |
+| CMake cannot find quicst or the quicst adapter | Check `MOQY_QUICST_ROOT`, and that the `moq5` checkout has `adapters/quicst`. |
+| Building quicst fails | Check `cargo --version` reports 1.91 or newer. |
 | FFmpeg or SDL2 is missing | Install the development packages, then rerun CMake. The runtime `ffmpeg` command alone is not enough to compile `moqy`. |
 | `a terminal on stdout is required` | Run `moqy` directly in an interactive terminal. |
 | The screen stays blank | Confirm relay URL, exact namespace, draft 22, a published media catalog, and a publisher still sending media. |

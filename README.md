@@ -17,15 +17,15 @@ www.bigbuckbunny.org. [Creative Commons Attribution 3.0](https://peach.blender.o
 
 ## Quick start
 
-Build from this checkout with a draft-22-capable `moq5` source tree and its
-picoquic/picotls dependencies:
+moqy uses [quicst](https://github.com/mondain/quicst) for QUIC and
+WebTransport. Build from this checkout with a `quicst` checkout (0.2.0 or later)
+and a `moq5` checkout that has the quicst adapter, both alongside `moqy`:
 
 ```sh
 cmake -S . -B build \
   -DMOQ5_SOURCE_DIR="$PWD/../moq5" \
-  -DMOQ_PICOQUIC_SOURCE_DIR="$PWD/../picoquic" \
-  -DMOQ_PICOTLS_PREFIX="$PWD/../picotls/build"
-cmake --build build --target moqy -j
+  -DMOQY_QUICST_ROOT="$PWD/../quicst"
+cmake --build build -j
 ./build/moqy --help
 ```
 
@@ -43,16 +43,17 @@ publisher example, WebTransport, audio options, and troubleshooting.
 
 ## Build requirements
 
-Requires CMake 3.20+, a moq5 checkout with draft-22 service support,
-picoquic and picotls for moq5, FFmpeg development libraries (`libavcodec`,
-`libavutil`, `libswscale`, `libswresample`), SDL2 development files, and
-pkg-config. A compatible moq5 checkout is expected at `../moq5` by default.
-The picoquic managed transports require a picoquic source tree. Run
+Requires CMake 3.20+, Rust 1.91 or newer (CMake builds quicst's C library with
+`cargo`), a moq5 checkout with draft-22 service support and the quicst adapter,
+FFmpeg development libraries (`libavcodec`, `libavutil`, `libswscale`,
+`libswresample`), SDL2 development files, and pkg-config. `../moq5` and
+`../quicst` are the default locations. picoquic and picotls are not needed. Run
 `ctest --test-dir build --output-on-failure` to check the local decode and
 render tests after building.
 
-The moq5 source must define `MOQ_VERSION_DRAFT_22`. Both managed transports
-used by this build require the picoquic source tree.
+The moq5 source must define `MOQ_VERSION_DRAFT_22`. Until
+[openmoq/moq5#87](https://github.com/openmoq/moq5/pull/87) is merged, the quicst
+adapter is only on that pull request's branch (see the CLI guide).
 
 ## CLI
 
