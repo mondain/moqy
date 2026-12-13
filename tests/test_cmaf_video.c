@@ -53,7 +53,8 @@ int main(int argc, char **argv)
     assert(moof > 0 && end > moof);
     moq_cmaf_init_info_t init;
     moq_cmaf_init_info_init(&init);
-    assert(moq_cmaf_parse_init((moq_bytes_t){bytes, moof}, &init) == MOQ_OK);
+    assert(moq_cmaf_parse_init_sized((moq_bytes_t){bytes, moof}, &init, sizeof(init)) ==
+           MOQ_OK);
     moq_cmaf_sample_t samples[8];
     moq_cmaf_fragment_info_t fragment;
     moq_cmaf_fragment_info_init(&fragment, samples, 8);
@@ -63,7 +64,8 @@ int main(int argc, char **argv)
 
     moq_media_track_desc_t desc = {0};
     desc.info.media_type = MOQ_MEDIA_TYPE_VIDEO;
-    desc.init = init;
+    desc.cmaf = &init;
+    desc.codec_config = init.codec_config;
     moqy_decoder_t *decoder = moqy_decoder_create(&desc, on_video, NULL, NULL);
     assert(decoder != NULL);
     moq_media_object_t object = {0};
