@@ -18,23 +18,22 @@ sudo apt install build-essential cmake git pkg-config libssl-dev \
 ```
 
 moqy uses [quicst](https://github.com/mondain/quicst) for QUIC and
-WebTransport, through the adapter in `moq5`. Keep both source trees alongside
-`moqy`. If your checkouts are elsewhere, pass their absolute paths to CMake.
+WebTransport, through the adapter in `moq5`. Keep the `moq5` source tree
+alongside `moqy`; if it is elsewhere, pass its absolute path to CMake. quicst
+itself comes from crates.io and needs no checkout.
 
 ```sh
 mkdir moq-work
 cd moq-work
 git clone https://github.com/mondain/moqy.git
 git clone https://github.com/openmoq/moq5.git
-git clone https://github.com/mondain/quicst.git
 git -C moq5 fetch origin pull/87/head
-git -C moq5 checkout ef10a8fa6605fdb133a481d4483d5fdbd571dbba
-git -C quicst checkout v0.2.0
+git -C moq5 checkout cc3fbc1a53dc4d781558cf0f6ec7159113d84814
 ```
 
-These are the revisions used for the local build and relay test. Once
-[openmoq/moq5#87](https://github.com/openmoq/moq5/pull/87) is merged, a later
-`moq5` revision works if it still defines `MOQ_VERSION_DRAFT_22`.
+This is the revision used for the local build and relay test. It is the head of
+[openmoq/moq5#87](https://github.com/openmoq/moq5/pull/87), which was closed
+without merging, so moq5's main branch does not have the quicst adapter.
 
 ## 2. Build and check moqy
 
@@ -42,17 +41,16 @@ From `moq-work`:
 
 ```sh
 cmake -S moqy -B moqy/build \
-  -DMOQ5_SOURCE_DIR="$PWD/moq5" \
-  -DMOQY_QUICST_ROOT="$PWD/quicst"
+  -DMOQ5_SOURCE_DIR="$PWD/moq5"
 cmake --build moqy/build -j
 ctest --test-dir moqy/build --output-on-failure
 moqy/build/moqy --help
 ```
 
-CMake builds quicst's library with `cargo` on the first run, which downloads its
-Rust dependencies. The executable is `moqy/build/moqy`; no installation step is
-needed. It loads the quicst library from the `quicst` checkout, so keep that
-checkout in place.
+CMake builds quicst's library with `cargo`, downloading `quicst-capi` 0.5.1 and
+its dependencies from crates.io on the first run. The executable is
+`moqy/build/moqy`; no installation step is needed. It loads the quicst library
+from `moqy/build/quicst`, so keep the build directory in place.
 
 ## 3. Connect to a publisher
 
@@ -150,8 +148,8 @@ www.bigbuckbunny.org, licensed under
 | Symptom | Check |
 | --- | --- |
 | CMake cannot find moq5 or draft 22 | Check `MOQ5_SOURCE_DIR` and confirm that checkout defines `MOQ_VERSION_DRAFT_22`. |
-| CMake cannot find quicst or the quicst adapter | Check `MOQY_QUICST_ROOT`, and that the `moq5` checkout has `adapters/quicst`. |
-| Building quicst fails | Check `cargo --version` reports 1.91 or newer. |
+| CMake cannot find the quicst adapter | Check that the `moq5` checkout has `adapters/quicst`. |
+| Building quicst fails | Check `cargo --version` reports 1.91 or newer, and that crates.io is reachable on the first build. |
 | FFmpeg or SDL2 is missing | Install the development packages, then rerun CMake. The runtime `ffmpeg` command alone is not enough to compile `moqy`. |
 | `a terminal on stdout is required` | Run `moqy` directly in an interactive terminal. |
 | The screen stays blank | Confirm relay URL, exact namespace, draft 22, a published media catalog, and a publisher still sending media. |
