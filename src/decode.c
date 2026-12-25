@@ -117,8 +117,9 @@ moqy_decoder_t *moqy_decoder_create(const moq_media_track_desc_t *desc,
                                     moqy_video_fn video, moqy_audio_fn audio,
                                     void *ctx)
 {
-    if (!desc || desc->init.has_cenc) return NULL;
-    enum AVCodecID id = codec_id(desc->init.codec_kind);
+    /* cmaf is set only for a CMAF track whose header parsed. */
+    if (!desc || (desc->cmaf && desc->cmaf->has_cenc)) return NULL;
+    enum AVCodecID id = desc->cmaf ? codec_id(desc->cmaf->codec_kind) : AV_CODEC_ID_NONE;
     if (id == AV_CODEC_ID_NONE) id = codec_id_from_name(desc->codec);
     if (id == AV_CODEC_ID_NONE) return NULL;
     const AVCodec *codec = avcodec_find_decoder(id);
@@ -132,7 +133,7 @@ moqy_decoder_t *moqy_decoder_create(const moq_media_track_desc_t *desc,
     d->ctx = ctx;
     d->type = desc->info.media_type;
     if (!d->codec || !d->frame) goto fail;
-    moq_bytes_t config = desc->init.codec_config;
+    moq_bytes_t config = desc->codec_config;
     if (config.len > INT_MAX || config.len > SIZE_MAX - AV_INPUT_BUFFER_PADDING_SIZE ||
         (config.len && !config.data))
         goto fail;

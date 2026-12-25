@@ -15,15 +15,58 @@ if(NOT _draft22)
     message(FATAL_ERROR "MOQ5_SOURCE_DIR must support draft 22; select the draft-22 moq5 branch")
 endif()
 
+# quicst is moqy's only transport: raw QUIC (moqt://) and WebTransport (https://).
+if(NOT EXISTS "${MOQ5_SOURCE_DIR}/adapters/quicst/CMakeLists.txt")
+    message(FATAL_ERROR "MOQ5_SOURCE_DIR must have the quicst adapter")
+endif()
+
+# libquicst is built from crates.io (quicst/Cargo.toml). The moq5 adapter takes
+# the root of a quicst checkout, so the library and header are staged that way.
+find_program(CARGO_EXECUTABLE cargo REQUIRED)
+set(_quicst_root "${CMAKE_CURRENT_BINARY_DIR}/quicst")
+set(_quicst_manifest "${CMAKE_CURRENT_SOURCE_DIR}/quicst/Cargo.toml")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${_quicst_manifest}" "${CMAKE_CURRENT_SOURCE_DIR}/quicst/Cargo.lock")
+execute_process(COMMAND "${CARGO_EXECUTABLE}" build --release --locked
+    --manifest-path "${_quicst_manifest}" --target-dir "${_quicst_root}/target"
+    RESULT_VARIABLE _cargo_rc)
+if(NOT _cargo_rc EQUAL 0)
+    message(FATAL_ERROR "cargo build of libquicst failed")
+endif()
+
+# The header ships inside the quicst-capi crate.
+execute_process(COMMAND "${CARGO_EXECUTABLE}" metadata --format-version 1 --locked
+    --manifest-path "${_quicst_manifest}"
+    OUTPUT_VARIABLE _metadata RESULT_VARIABLE _cargo_rc)
+if(NOT _cargo_rc EQUAL 0)
+    message(FATAL_ERROR "cargo metadata for libquicst failed")
+endif()
+string(JSON _count LENGTH "${_metadata}" packages)
+math(EXPR _last "${_count} - 1")
+foreach(_i RANGE ${_last})
+    string(JSON _name GET "${_metadata}" packages ${_i} name)
+    if(_name STREQUAL "quicst-capi")
+        string(JSON _capi_manifest GET "${_metadata}" packages ${_i} manifest_path)
+    endif()
+endforeach()
+get_filename_component(_capi_dir "${_capi_manifest}" DIRECTORY)
+configure_file("${_capi_dir}/include/quicst.h"
+    "${_quicst_root}/crates/quic-capi/include/quicst.h" COPYONLY)
+
+# Drop a library path cached by an earlier configure against another quicst.
+unset(MOQ_QUICST_LIBRARY CACHE)
+
 set(MOQ_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(MOQ_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(MOQ_BUILD_SIM OFF CACHE BOOL "" FORCE)
 set(MOQ_BUILD_MSF ON CACHE BOOL "" FORCE)
 set(MOQ_BUILD_SERVICE ON CACHE BOOL "" FORCE)
-set(MOQ_BUILD_ADAPTER_PICOQUIC ON CACHE BOOL "" FORCE)
-set(MOQ_BUILD_PQ_THREADED ON CACHE BOOL "" FORCE)
-set(MOQ_BUILD_ADAPTER_PICO_WT ON CACHE BOOL "" FORCE)
-set(MOQ_BUILD_PICO_WT_MANAGED ON CACHE BOOL "" FORCE)
+set(MOQ_BUILD_ADAPTER_PICOQUIC OFF CACHE BOOL "" FORCE)
+set(MOQ_BUILD_PQ_THREADED OFF CACHE BOOL "" FORCE)
+set(MOQ_BUILD_ADAPTER_PICO_WT OFF CACHE BOOL "" FORCE)
+set(MOQ_BUILD_PICO_WT_MANAGED OFF CACHE BOOL "" FORCE)
+set(MOQ_BUILD_QUICST_MANAGED ON CACHE BOOL "" FORCE)
+set(MOQ_QUICST_ROOT "${_quicst_root}" CACHE PATH "" FORCE)
 add_subdirectory("${MOQ5_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/moq5")
 
 find_package(PkgConfig REQUIRED)

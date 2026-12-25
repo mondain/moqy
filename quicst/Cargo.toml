@@ -1,0 +1,24 @@
+# Builds libquicst from the quicst-capi crate on crates.io, which is a Rust
+# library only. CMake runs this; see the top-level CMakeLists.txt.
+[package]
+name = "moqy-quicst"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+license = "MIT"
+publish = false
+
+[lib]
+name = "quicst"
+crate-type = ["cdylib"]
+doc = false
+doctest = false
+
+[dependencies]
+quicst-capi = "=0.5.1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[workspace]
