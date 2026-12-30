@@ -26,7 +26,7 @@ source. Set `VERSION` to the release you want:
 
 ```sh
 sudo apt install libavcodec60 libavutil58 libswscale7 libswresample4 libsdl2-2.0-0
-VERSION=0.1.0
+VERSION=0.1.1
 NAME="moqy-v$VERSION-linux-x86_64"
 curl -fLO "https://github.com/mondain/moqy/releases/download/v$VERSION/$NAME.tar.gz"
 curl -fLO "https://github.com/mondain/moqy/releases/download/v$VERSION/$NAME.tar.gz.sha256"
@@ -108,8 +108,8 @@ then tag the merge commit on `main`:
 
 ```sh
 git switch main && git pull
-git tag -a v0.1.0 -m "moqy 0.1.0"
-git push origin v0.1.0
+git tag -a v0.1.1 -m "moqy 0.1.1"
+git push origin v0.1.1
 ```
 
 The tag must be `v` plus that version. The Build workflow then builds, tests,
