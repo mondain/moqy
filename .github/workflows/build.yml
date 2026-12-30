@@ -78,7 +78,7 @@ jobs:
           test "$("smoke/${PACKAGE}/bin/moqy" --version)" = "moqy ${VERSION}"
 
       - name: Upload the package
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ env.PACKAGE }}
           path: dist/
@@ -93,7 +93,7 @@ jobs:
       contents: write
     steps:
       - name: Download the package
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
