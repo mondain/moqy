@@ -26,14 +26,13 @@ itself comes from crates.io and needs no checkout.
 mkdir moq-work
 cd moq-work
 git clone https://github.com/mondain/moqy.git
-git clone https://github.com/openmoq/moq5.git
-git -C moq5 fetch origin pull/87/head
+git clone --branch feat/quicst-backend https://github.com/mondain/moq5.git
 git -C moq5 checkout cc3fbc1a53dc4d781558cf0f6ec7159113d84814
 ```
 
-This is the revision used for the local build and relay test. It is the head of
-[openmoq/moq5#87](https://github.com/openmoq/moq5/pull/87), which was closed
-without merging, so moq5's main branch does not have the quicst adapter.
+This is the revision that moqy's releases are built with. It is on the
+[feat/quicst-backend](https://github.com/mondain/moq5/tree/feat/quicst-backend)
+branch of a moq5 fork, because openmoq/moq5 does not have the quicst adapter.
 
 ## 2. Build and check moqy
 

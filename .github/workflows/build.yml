@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 env:
-  # openmoq/moq5#87, which has the quicst adapter. Keep docs/cli-guide.md in step.
+  # From mondain/moq5, branch feat/quicst-backend, until the quicst adapter is in
+  # openmoq/moq5. Keep docs/cli-guide.md in step.
   MOQ5_REF: cc3fbc1a53dc4d781558cf0f6ec7159113d84814
 
 jobs:
@@ -42,7 +43,7 @@ jobs:
       - name: Checkout moq5
         uses: actions/checkout@v5
         with:
-          repository: openmoq/moq5
+          repository: mondain/moq5
           ref: ${{ env.MOQ5_REF }}
           path: .deps/moq5
 

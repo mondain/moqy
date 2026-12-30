@@ -72,8 +72,9 @@ picotls are not needed. Run `ctest --test-dir build --output-on-failure` to
 check the local decode and render tests after building.
 
 The moq5 source must define `MOQ_VERSION_DRAFT_22`. The quicst adapter is not in
-moq5's main branch; it is on the branch of
-[openmoq/moq5#87](https://github.com/openmoq/moq5/pull/87) (see the CLI guide).
+openmoq/moq5; for now, use the
+[feat/quicst-backend](https://github.com/mondain/moq5/tree/feat/quicst-backend)
+branch of the mondain/moq5 fork (see the CLI guide).
 
 ## CLI
 
