@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
-project(moqy LANGUAGES C)
+# The release version. A release tag must be v<this version>.
+project(moqy VERSION 0.1.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -78,8 +79,24 @@ add_executable(moqy src/main.c src/decode.c src/render.c)
 target_include_directories(moqy PRIVATE src)
 target_link_libraries(moqy PRIVATE moq::service PkgConfig::FFMPEG PkgConfig::SDL2)
 target_compile_options(moqy PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_definitions(moqy PRIVATE MOQY_VERSION="${moqy_VERSION}")
+
+# moqy finds libquicst relative to itself, so an installed tree can be moved.
+# moq5 has install rules of its own; `--component moqy` leaves them out.
+include(GNUInstallDirs)
+file(RELATIVE_PATH _lib_from_bin "/prefix/${CMAKE_INSTALL_BINDIR}"
+     "/prefix/${CMAKE_INSTALL_LIBDIR}/moqy")
+set_target_properties(moqy PROPERTIES INSTALL_RPATH "$ORIGIN/${_lib_from_bin}")
+install(TARGETS moqy RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT moqy)
+install(PROGRAMS "${MOQ_QUICST_LIBRARY}"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/moqy" COMPONENT moqy)
 
 enable_testing()
+add_test(NAME version COMMAND moqy --version)
+string(REPLACE "." "\\." _version_regex "${moqy_VERSION}")
+set_tests_properties(version PROPERTIES
+    PASS_REGULAR_EXPRESSION "^moqy ${_version_regex}\n$")
+
 add_executable(test_render tests/test_render.c src/render.c)
 target_include_directories(test_render PRIVATE src)
 target_compile_options(test_render PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)

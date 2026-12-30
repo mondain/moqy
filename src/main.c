@@ -170,8 +170,9 @@ static void print_usage(const char *program)
     fprintf(stderr,
         "usage: %s <moqt://host:port|https://host:port/path> <namespace> "
         "[--insecure-skip-verify] [--waveform]\n"
+        "       %s --help | --version\n"
         "  Connect with draft 22 exactly; press Ctrl-C to quit.\n"
-        "  --waveform forces the five-line audio display.\n", program);
+        "  --waveform forces the five-line audio display.\n", program, program);
 }
 
 static int split_namespace(char *buffer, moq_bytes_t *parts)
@@ -304,6 +305,10 @@ int main(int argc, char **argv)
 {
     if (argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h"))) {
         print_usage(argv[0]);
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--version")) {
+        puts("moqy " MOQY_VERSION);
         return 0;
     }
     if (argc < 3) { print_usage(argv[0]); return 2; }

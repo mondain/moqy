@@ -15,6 +15,26 @@ published through `moqxr` and `moqt://moq-relay.red5.net:4433`, with
 `--waveform` enabled. (c) copyright 2008, Blender Foundation /
 www.bigbuckbunny.org. [Creative Commons Attribution 3.0](https://peach.blender.org/about/).
 
+## Download
+
+Each [release](https://github.com/mondain/moqy/releases) has a Linux x86_64
+build made on Ubuntu 24.04. It uses the system's FFmpeg 6 and SDL2 libraries,
+so it runs on Ubuntu 24.04 and distributions based on it; elsewhere, build from
+source. Set `VERSION` to the release you want:
+
+```sh
+sudo apt install libavcodec60 libavutil58 libswscale7 libswresample4 libsdl2-2.0-0
+VERSION=0.1.0
+NAME="moqy-v$VERSION-linux-x86_64"
+curl -fLO "https://github.com/mondain/moqy/releases/download/v$VERSION/$NAME.tar.gz"
+curl -fLO "https://github.com/mondain/moqy/releases/download/v$VERSION/$NAME.tar.gz.sha256"
+sha256sum -c "$NAME.tar.gz.sha256"
+tar -xzf "$NAME.tar.gz"
+"./$NAME/bin/moqy" --version
+```
+
+Keep `bin` and `lib` together: `moqy` loads the quicst library from `lib`.
+
 ## Quick start
 
 moqy uses [quicst](https://github.com/mondain/quicst) for QUIC and
@@ -75,3 +95,18 @@ packets and single-`mdat` CMAF objects. Encrypted tracks and unsupported
 codecs are skipped; multi-chunk CMAF objects may fail to decode. The publisher
 must support draft 22 and provide a compatible catalog. The tested publisher
 example uses `moqxr`.
+
+## Releasing
+
+The version is the one in `project(moqy VERSION ...)` in `CMakeLists.txt`, and
+`moqy --version` prints it. To release, set it in a pull request, merge that,
+then tag the merge commit on `main`:
+
+```sh
+git switch main && git pull
+git tag -a v0.1.0 -m "moqy 0.1.0"
+git push origin v0.1.0
+```
+
+The tag must be `v` plus that version. The Build workflow then builds, tests,
+and packages it, and publishes the GitHub release.
