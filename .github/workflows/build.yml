@@ -1,0 +1,107 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # openmoq/moq5#87, which has the quicst adapter. Keep docs/cli-guide.md in step.
+  MOQ5_REF: cc3fbc1a53dc4d781558cf0f6ec7159113d84814
+
+jobs:
+  build:
+    name: Build, test and package (Linux x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check the tag against the project version
+        run: |
+          version="$(sed -nE 's/^project\(moqy VERSION ([0-9]+\.[0-9]+\.[0-9]+) .*/\1/p' CMakeLists.txt)"
+          if [[ -z "${version}" ]]; then
+            echo "ERROR: no version found in CMakeLists.txt" >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" != "v${version}" ]]; then
+            echo "ERROR: tag ${GITHUB_REF_NAME} does not match version ${version} in CMakeLists.txt" >&2
+            exit 1
+          fi
+          name="moqy-v${version}-linux-x86_64"
+          if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then
+            name="${name}-${GITHUB_SHA::8}"
+          fi
+          echo "VERSION=${version}" >> "${GITHUB_ENV}"
+          echo "PACKAGE=${name}" >> "${GITHUB_ENV}"
+
+      - name: Checkout moq5
+        uses: actions/checkout@v5
+        with:
+          repository: openmoq/moq5
+          ref: ${{ env.MOQ5_REF }}
+          path: .deps/moq5
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake pkg-config libssl-dev \
+            libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
+            libsdl2-dev ffmpeg jq
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DMOQ5_SOURCE_DIR="${GITHUB_WORKSPACE}/.deps/moq5"
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: scripts/package.sh build .deps/moq5 "${PACKAGE}" dist
+
+      # Without the build tree, so a path into it cannot go unnoticed.
+      - name: Smoke-test the package
+        run: |
+          mv build build.hidden
+          mkdir smoke
+          (cd dist && sha256sum -c "${PACKAGE}.tar.gz.sha256")
+          tar -xzf "dist/${PACKAGE}.tar.gz" -C smoke
+          test "$("smoke/${PACKAGE}/bin/moqy" --version)" = "moqy ${VERSION}"
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.PACKAGE }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Publish the GitHub release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the package
+        uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --repo "${GITHUB_REPOSITORY}" --verify-tag \
+            --title "${GITHUB_REF_NAME}" --generate-notes
