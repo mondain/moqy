@@ -96,6 +96,8 @@ static void draw(app_t *app)
     if (app->waveform)
         used += moqy_waveform(app->recent, app->recent_count, columns,
                               text + used, wave_size);
+    /* A newline after the last row would scroll the first row off the screen. */
+    if (used && text[used - 1] == '\n') --used;
     fputs("\033[H", stdout);
     fwrite(text, 1, used, stdout);
     fflush(stdout);
