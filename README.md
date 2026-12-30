@@ -10,9 +10,11 @@ playback.
 
 ![Big Buck Bunny playing as terminal ASCII video with an audio waveform](assets/big-buck-bunny-terminal.gif)
 
-Captured from a short section of [Big Buck Bunny](https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4.zip)
-published through `moqxr` and `moqt://moq-relay.red5.net:4433`, with
-`--waveform` enabled. (c) copyright 2008, Blender Foundation /
+Fifteen seconds of [Big Buck Bunny](https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4.zip),
+published with `moqxr` through a Red5 relay and played by moqy 0.1.0 in a
+160x59 terminal with `--waveform`. The clip's contrast was raised for ASCII;
+the [CLI guide](docs/cli-guide.md#4-try-a-public-video-with-moqxr) has the
+commands. (c) copyright 2008, Blender Foundation /
 www.bigbuckbunny.org. [Creative Commons Attribution 3.0](https://peach.blender.org/about/).
 
 ## Download
@@ -81,6 +83,7 @@ branch of the mondain/moq5 fork (see the CLI guide).
 ```text
 ./build/moqy <moqt://host:port|https://host:port/path> <namespace> \
   [--waveform] [--insecure-skip-verify]
+./build/moqy --help | --version
 ```
 
 `moqt://` selects native QUIC; `https://` selects WebTransport and needs the
