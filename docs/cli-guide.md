@@ -49,7 +49,7 @@ ctest --test-dir moqy/build --output-on-failure
 moqy/build/moqy --help
 ```
 
-CMake builds quicst's library with `cargo`, downloading `quicst-capi` 0.5.1 and
+CMake builds quicst's library with `cargo`, downloading `quicst-capi` 0.6.1 and
 its dependencies from crates.io on the first run. The executable is
 `moqy/build/moqy`; no installation step is needed. It loads the quicst library
 from `moqy/build/quicst`, so keep the build directory in place.

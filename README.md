@@ -40,7 +40,7 @@ Keep `bin` and `lib` together: `moqy` loads the quicst library from `lib`.
 ## Quick start
 
 moqy uses [quicst](https://github.com/mondain/quicst) for QUIC and
-WebTransport. CMake builds it from crates.io (`quicst-capi` 0.5.1, pinned in
+WebTransport. CMake builds it from crates.io (`quicst-capi` 0.6.1, pinned in
 `quicst/`), so no quicst checkout is needed. Build from this checkout with a
 `moq5` checkout that has the quicst adapter alongside `moqy`:
 

@@ -146,9 +146,9 @@ dependencies = [
 
 [[package]]
 name = "quicst-capi"
-version = "0.5.1"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa3e0b2298d2c8ba21ba52c13e84dc78fe3078e6b1a35ddafe6c8007b90da1d0"
+checksum = "3b07b323bd3d67d9452667798c6583af7443178aba634b656bd94160bf3ebd83"
 dependencies = [
  "quicst-driver",
  "quicst-proto",
@@ -160,18 +160,18 @@ dependencies = [
 
 [[package]]
 name = "quicst-crypto"
-version = "0.5.1"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6760c5524432fc7d7fe742adc4011f11510c85e6c2057c05bbc28c7466361c1d"
+checksum = "41bceb2d036a6c9b6767f780775226c5a67b892d805406a91329c8b21785e32c"
 dependencies = [
  "rind",
 ]
 
 [[package]]
 name = "quicst-driver"
-version = "0.5.1"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29f1670fd8b857cd963f9829193671de4d3b06869564bc49279e1ee2af6e9ec0"
+checksum = "63195adbe322e38091225ffe2f7ea0116354cd1bc319bcae7e44c6062215c3eb"
 dependencies = [
  "quicst-proto",
  "quicst-udp",
@@ -179,9 +179,9 @@ dependencies = [
 
 [[package]]
 name = "quicst-proto"
-version = "0.5.1"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ba0b28041af86b5a79e18940286a8ba01acbb12153ab1832479c32e77948eea4"
+checksum = "de4c53af02007bc06c40a1db81c148bb0d583000d70a43e2d253b30f9170059f"
 dependencies = [
  "quicst-crypto",
  "quicst-recovery",
@@ -193,30 +193,30 @@ dependencies = [
 
 [[package]]
 name = "quicst-recovery"
-version = "0.5.1"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dafd2753393da19f786b5e0ac718c76001c3a4edd17e075cbb7dda614e4363aa"
+checksum = "8ebfcbdcbe10d86709ee7ea1a3fcf59b0016d31a88e49d85fd70ea03086847ce"
 
 [[package]]
 name = "quicst-udp"
-version = "0.5.1"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0c605670c44cda43430e357bcfa0d187f3cc339f95d05eb80b33d527552b2162"
+checksum = "265f06cc0ef432b39b6136c803ee840fd2e2425b600f4687edeb6cae0ab9b7cf"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "quicst-wire"
-version = "0.5.1"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b884a45840c7433d928b4870bf312b9170d54bba422048c03ed683e2e0f717e"
+checksum = "41c7c09aacdb1b3b96fe364b2f53429fa955c98338296430f38e2a687978b264"
 
 [[package]]
 name = "quicst-wt"
-version = "0.5.1"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b2f87b9bf80033ee2db682b51a84cd6ffdb4d96c6b1661a1885d1ecb5cc3e7c"
+checksum = "b52618808691934b0c18acf198f29226e321e9fe0a624f7abcf50a65eeb67712"
 dependencies = [
  "quicst-proto",
  "quicst-wire",
