@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 # The release version. A release tag must be v<this version>.
-project(moqy VERSION 0.1.1 LANGUAGES C)
+project(moqy VERSION 0.1.2 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
