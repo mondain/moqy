@@ -63,6 +63,32 @@ produces media while a compatible publisher is publishing that namespace.
 See the [CLI guide](docs/cli-guide.md) for dependency setup, a complete
 publisher example, WebTransport, audio options, and troubleshooting.
 
+## Web page
+
+moqy also runs in a browser, at
+[mondain.github.io/moqy](https://mondain.github.io/moqy/). `web/` has the page.
+It is the same receiver (`moq5`) and the same ASCII renderer as WebAssembly; the
+browser supplies WebTransport, the decoders and the sound. To build it, install
+[Emscripten](https://emscripten.org) and use the same `moq5` branch as above,
+which has the browser adapter:
+
+```sh
+MOQ5_SOURCE_DIR="$PWD/../moq5" ./web/build.sh
+python3 -m http.server -d web/dist
+```
+
+Then open `http://localhost:8000`. `?url=...&namespace=...` fills in the form.
+
+The relay must be an `https://` address that speaks draft 22 over WebTransport,
+with a certificate that the browser trusts; a page cannot use `moqt://` or skip
+verification. Which codecs play depends on the browser. Of several qualities,
+the page plays the first that the browser can decode. A public page may reach a
+relay with a private address only if you allow it: the browser asks for access
+to the local network, or has it in the page's site settings.
+
+A push to `main` publishes the page with GitHub Pages
+(`.github/workflows/pages.yml`).
+
 ## Build requirements
 
 Requires CMake 3.20+, Rust 1.91 or newer (CMake builds quicst's C library with

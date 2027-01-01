@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "decode.h"
+#include "namespace.h"
 #include "render.h"
 
 #include <moq/endpoint.h>
@@ -177,26 +178,6 @@ static void print_usage(const char *program)
         "  --waveform forces the five-line audio display.\n", program, program);
 }
 
-static int split_namespace(char *buffer, moq_bytes_t *parts)
-{
-    int count = 0;
-    char *cursor = buffer;
-    if (!*cursor) return -1;
-    while (*cursor) {
-        if (count == MAX_TRACKS) return -1;
-        char *slash = strchr(cursor, '/');
-        if (slash) *slash = '\0';
-        size_t length = strlen(cursor);
-        if (!length) return -1;
-        parts[count].data = (const uint8_t *)cursor;
-        parts[count++].len = length;
-        if (!slash) break;
-        cursor = slash + 1;
-        if (!*cursor) return -1;
-    }
-    return count;
-}
-
 static track_t *find_track(app_t *app, moq_media_track_t *handle)
 {
     for (size_t i = 0; i < app->track_count; ++i)
@@ -322,7 +303,7 @@ int main(int argc, char **argv)
     char *namespace_copy = strdup(argv[2]);
     if (!namespace_copy) return 1;
     moq_bytes_t parts[MAX_TRACKS];
-    int part_count = split_namespace(namespace_copy, parts);
+    int part_count = moqy_split_namespace(namespace_copy, parts, MAX_TRACKS);
     if (part_count < 0) {
         fprintf(stderr, "invalid namespace\n");
         free(namespace_copy);

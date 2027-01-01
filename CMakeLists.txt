@@ -75,7 +75,7 @@ pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET
     libavcodec libavutil libswscale libswresample)
 pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 
-add_executable(moqy src/main.c src/decode.c src/render.c)
+add_executable(moqy src/main.c src/decode.c src/namespace.c src/render.c)
 target_include_directories(moqy PRIVATE src)
 target_link_libraries(moqy PRIVATE moq::service PkgConfig::FFMPEG PkgConfig::SDL2)
 target_compile_options(moqy PRIVATE -Wall -Wextra -Wpedantic)
@@ -101,6 +101,19 @@ add_executable(test_render tests/test_render.c src/render.c)
 target_include_directories(test_render PRIVATE src)
 target_compile_options(test_render PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME render COMMAND test_render)
+
+add_executable(test_namespace tests/test_namespace.c src/namespace.c)
+target_include_directories(test_namespace PRIVATE src)
+target_link_libraries(test_namespace PRIVATE moq::core)
+target_compile_options(test_namespace PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME namespace COMMAND test_namespace)
+
+# The web page's own parts that need no browser. web/CMakeLists.txt builds the page.
+add_executable(test_web_pace tests/test_web_pace.c web/pace.c)
+target_include_directories(test_web_pace PRIVATE web)
+target_link_libraries(test_web_pace PRIVATE m)
+target_compile_options(test_web_pace PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME web_pace COMMAND test_web_pace)
 
 add_executable(test_decode tests/test_decode.c src/decode.c)
 target_include_directories(test_decode PRIVATE src)
