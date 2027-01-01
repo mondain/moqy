@@ -34,7 +34,6 @@ typedef struct app {
     size_t track_count;
     SDL_AudioDeviceID speaker;
     bool waveform;
-    bool terminal_active;
     uint8_t *gray;
     size_t gray_capacity;
     int frame_width;
@@ -46,12 +45,34 @@ typedef struct app {
     unsigned long long audio_blocks;
 } app_t;
 
-static volatile sig_atomic_t stop_requested;
+#define RESTORE_TERMINAL "\033[?25h\033[?1049l"
 
+static volatile sig_atomic_t stop_requested;
+static volatile sig_atomic_t terminal_active;
+
+/* The first signal asks for an orderly end, and another one does not wait for it. */
 static void on_signal(int signal_number)
 {
-    (void)signal_number;
+    if (stop_requested) {
+        if (terminal_active &&
+            write(STDOUT_FILENO, RESTORE_TERMINAL, sizeof(RESTORE_TERMINAL) - 1) < 0)
+            _exit(1);
+        _exit(128 + signal_number);
+    }
     stop_requested = 1;
+}
+
+/* Unlike signal(), this keeps the handler for the next signal. */
+static void catch_signals(void)
+{
+    struct sigaction action;
+    memset(&action, 0, sizeof(action));
+    action.sa_handler = on_signal;
+    sigemptyset(&action.sa_mask);
+    sigaddset(&action.sa_mask, SIGINT);
+    sigaddset(&action.sa_mask, SIGTERM);
+    sigaction(SIGINT, &action, NULL);
+    sigaction(SIGTERM, &action, NULL);
 }
 
 static uint64_t monotonic_ms(void)
@@ -61,12 +82,12 @@ static uint64_t monotonic_ms(void)
     return (uint64_t)now.tv_sec * 1000 + (uint64_t)now.tv_nsec / 1000000;
 }
 
-static void restore_terminal(app_t *app)
+static void restore_terminal(void)
 {
-    if (app->terminal_active) {
-        fputs("\033[?25h\033[?1049l", stdout);
+    if (terminal_active) {
+        fputs(RESTORE_TERMINAL, stdout);
         fflush(stdout);
-        app->terminal_active = false;
+        terminal_active = 0;
     }
 }
 
@@ -253,9 +274,9 @@ static int run(app_t *app, const char *url, moq_bytes_t *parts, int part_count,
         fprintf(stderr, "receiver attach failed: %s\n", moq_strerror(rc));
         return 1;
     }
+    terminal_active = 1;
     fputs("\033[?1049h\033[?25l\033[2J", stdout);
     fflush(stdout);
-    app->terminal_active = true;
     draw(app);
     while (!stop_requested) {
         poll_tracks(app);
@@ -276,7 +297,7 @@ static int run(app_t *app, const char *url, moq_bytes_t *parts, int part_count,
         if (rc == MOQ_ERR_CLOSED || rc == MOQ_ERR_INTERRUPTED) break;
     }
     bool fatal = moq_media_receiver_is_fatal(app->receiver);
-    restore_terminal(app);
+    restore_terminal();
     if (fatal) fprintf(stderr, "receiver failed (code %llu)\n",
                        (unsigned long long)moq_media_receiver_fatal_code(app->receiver));
     fprintf(stderr, "displayed %llu frames, decoded %llu audio blocks\n",
@@ -325,10 +346,9 @@ int main(int argc, char **argv)
         free(namespace_copy);
         return 2;
     }
-    signal(SIGINT, on_signal);
-    signal(SIGTERM, on_signal);
+    catch_signals();
     int status = run(&app, url, parts, part_count, insecure);
-    restore_terminal(&app);
+    restore_terminal();
     for (size_t i = 0; i < app.track_count; ++i)
         moqy_decoder_destroy(app.tracks[i].decoder);
     if (app.receiver) moq_media_receiver_destroy(app.receiver);

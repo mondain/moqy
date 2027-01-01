@@ -81,8 +81,10 @@ Then open `http://localhost:8000`. `?url=...&namespace=...` fills in the form.
 
 The relay must be an `https://` address that speaks draft 22 over WebTransport,
 with a certificate that the browser trusts; a page cannot use `moqt://` or skip
-verification. Which codecs play depends on the browser. Of several qualities,
-the page plays the first that the browser can decode. A public page may reach a
+verification. Which codecs play depends on the browser: H.264, AV1, AAC and Opus
+play in Chrome 159 and Firefox 162 on Linux, while HEVC needs a browser and
+machine that decode it. Of several qualities, the page plays the first that the
+browser can decode. A public page may reach a
 relay with a private address only if you allow it: the browser asks for access
 to the local network, or has it in the page's site settings.
 

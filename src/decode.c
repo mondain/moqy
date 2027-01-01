@@ -11,7 +11,10 @@
 #include <string.h>
 
 struct moqy_decoder {
+    const AVCodec *kind;
     AVCodecContext *codec;
+    uint8_t *config;      /* what the codec was set up with */
+    size_t config_len;
     AVFrame *frame;
     struct SwsContext *scale;
     SwrContext *resample;
@@ -113,6 +116,35 @@ static int handle_frame(moqy_decoder_t *d)
     return 0;
 }
 
+/* Starts the codec with this configuration, in place of any it ran with. */
+static bool open_codec(moqy_decoder_t *d, moq_bytes_t config)
+{
+    if (config.len > INT_MAX - AV_INPUT_BUFFER_PADDING_SIZE ||
+        (config.len && !config.data))
+        return false;
+    uint8_t *copy = malloc(config.len ? config.len : 1);
+    if (!copy) return false;
+    if (config.len) memcpy(copy, config.data, config.len);
+    free(d->config);
+    d->config = copy;
+    d->config_len = config.len;
+
+    avcodec_free_context(&d->codec);
+    d->codec = avcodec_alloc_context3(d->kind);
+    if (!d->codec) return false;
+    /* MP4 has a dOps box for Opus, where FFmpeg wants an OpusHead. One or two
+     * channels need neither. */
+    bool usable = d->kind->id != AV_CODEC_ID_OPUS ||
+                  (config.len >= 8 && !memcmp(copy, "OpusHead", 8));
+    if (config.len && usable) {
+        d->codec->extradata = av_mallocz(config.len + AV_INPUT_BUFFER_PADDING_SIZE);
+        if (!d->codec->extradata) return false;
+        memcpy(d->codec->extradata, copy, config.len);
+        d->codec->extradata_size = (int)config.len;
+    }
+    return avcodec_open2(d->codec, d->kind, NULL) >= 0;
+}
+
 moqy_decoder_t *moqy_decoder_create(const moq_media_track_desc_t *desc,
                                     moqy_video_fn video, moqy_audio_fn audio,
                                     void *ctx)
@@ -126,24 +158,13 @@ moqy_decoder_t *moqy_decoder_create(const moq_media_track_desc_t *desc,
     if (!codec) return NULL;
     moqy_decoder_t *d = calloc(1, sizeof(*d));
     if (!d) return NULL;
-    d->codec = avcodec_alloc_context3(codec);
+    d->kind = codec;
     d->frame = av_frame_alloc();
     d->video = video;
     d->audio = audio;
     d->ctx = ctx;
     d->type = desc->info.media_type;
-    if (!d->codec || !d->frame) goto fail;
-    moq_bytes_t config = desc->codec_config;
-    if (config.len > INT_MAX || config.len > SIZE_MAX - AV_INPUT_BUFFER_PADDING_SIZE ||
-        (config.len && !config.data))
-        goto fail;
-    if (config.len) {
-        d->codec->extradata = av_mallocz(config.len + AV_INPUT_BUFFER_PADDING_SIZE);
-        if (!d->codec->extradata) goto fail;
-        memcpy(d->codec->extradata, config.data, config.len);
-        d->codec->extradata_size = (int)config.len;
-    }
-    if (avcodec_open2(d->codec, codec, NULL) < 0) goto fail;
+    if (!d->frame || !open_codec(d, desc->codec_config)) goto fail;
     return d;
 fail:
     moqy_decoder_destroy(d);
@@ -153,6 +174,8 @@ fail:
 static int feed_packet(moqy_decoder_t *d, const uint8_t *data, size_t len,
                        int64_t pts, bool keyframe)
 {
+    /* A failed restart can leave it without an open codec. */
+    if (!d->codec || !avcodec_is_open(d->codec)) return -1;
     if (!data || !len || len > INT_MAX) return -1;
     AVPacket *packet = av_packet_alloc();
     if (!packet) return -1;
@@ -173,12 +196,27 @@ done:
     return rc;
 }
 
+/* LOC may carry the configuration with the media, not in the catalog. */
+static bool take_config(moqy_decoder_t *d, const moq_loc_metadata_t *loc)
+{
+    bool video = d->type == MOQ_MEDIA_TYPE_VIDEO;
+    bool present = loc->present & (video ? MOQ_LOC_METADATA_HAS_VIDEO_CONFIG
+                                         : MOQ_LOC_METADATA_HAS_AUDIO_CONFIG);
+    moq_bytes_t config = video ? loc->video_config : loc->audio_config;
+    if (!present || !config.len ||
+        (config.len == d->config_len && !memcmp(config.data, d->config, config.len)))
+        return true;
+    return open_codec(d, config);
+}
+
 int moqy_decoder_feed(moqy_decoder_t *d, const moq_media_object_t *obj)
 {
     if (!d || !obj || obj->status != MOQ_OBJECT_NORMAL) return -1;
-    if (obj->packaging != MOQ_MEDIA_PACKAGING_CMAF)
+    if (obj->packaging != MOQ_MEDIA_PACKAGING_CMAF) {
+        if (!take_config(d, &obj->metadata.loc)) return -1;
         return feed_packet(d, obj->payload.data, obj->payload.len,
                            (int64_t)obj->presentation_time_us, obj->keyframe);
+    }
     if (!obj->fragment.data || obj->mdat_offset > obj->fragment.len ||
         obj->mdat_len > obj->fragment.len - obj->mdat_offset ||
         !obj->samples || !obj->sample_count)
@@ -204,6 +242,7 @@ void moqy_decoder_destroy(moqy_decoder_t *d)
     av_frame_free(&d->frame);
     sws_freeContext(d->scale);
     swr_free(&d->resample);
+    free(d->config);
     free(d->gray);
     free(d->pcm);
     free(d);
