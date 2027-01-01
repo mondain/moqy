@@ -108,6 +108,13 @@ target_link_libraries(test_namespace PRIVATE moq::core)
 target_compile_options(test_namespace PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME namespace COMMAND test_namespace)
 
+# The web page's own parts that need no browser. web/CMakeLists.txt builds the page.
+add_executable(test_web_pace tests/test_web_pace.c web/pace.c)
+target_include_directories(test_web_pace PRIVATE web)
+target_link_libraries(test_web_pace PRIVATE m)
+target_compile_options(test_web_pace PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME web_pace COMMAND test_web_pace)
+
 add_executable(test_decode tests/test_decode.c src/decode.c)
 target_include_directories(test_decode PRIVATE src)
 target_link_libraries(test_decode PRIVATE moq::service PkgConfig::FFMPEG)

@@ -1,0 +1,58 @@
+name: Pages
+
+# Publishes the web page. A pull request only builds it.
+# Needs Settings > Pages > Source set to "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The same revision as in build.yml, which says why. Keep them in step.
+  MOQ5_REF: cc3fbc1a53dc4d781558cf0f6ec7159113d84814
+
+jobs:
+  build:
+    name: Build the web page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: emscripten/emsdk:4.0.10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Checkout moq5
+        uses: actions/checkout@v5
+        with:
+          repository: mondain/moq5
+          ref: ${{ env.MOQ5_REF }}
+          path: .deps/moq5
+
+      - name: Build
+        run: MOQ5_SOURCE_DIR="${GITHUB_WORKSPACE}/.deps/moq5" ./web/build.sh
+
+      - name: Upload the page
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

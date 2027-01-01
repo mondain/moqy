@@ -11,7 +11,7 @@ permissions:
 
 env:
   # From mondain/moq5, branch feat/quicst-backend, until the quicst adapter is in
-  # openmoq/moq5. Keep docs/cli-guide.md in step.
+  # openmoq/moq5. Keep pages.yml and docs/cli-guide.md in step.
   MOQ5_REF: cc3fbc1a53dc4d781558cf0f6ec7159113d84814
 
 jobs:

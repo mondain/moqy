@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moqy</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; }
+body { margin: 0; padding: 2rem 1rem; background: #101114; color: #e4e6ea; font: 16px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+main { margin: 0 auto; max-width: 46rem; }
+h1 { font-size: 1.25rem; }
+a { color: inherit; }
+label { display: block; margin: 1rem 0; }
+input, button { box-sizing: border-box; font: inherit; color: inherit; background: #1d1f24; border: 1px solid #858b96; padding: .5rem .75rem; }
+input { display: block; width: 100%; margin-top: .25rem; }
+.check { display: inline-block; margin: 0 0 0 .5rem; }
+.check input { display: inline-block; width: auto; margin: 0; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+#picture, #wave { margin: 0; font-size: 8px; line-height: 1.2; text-align: center; overflow: hidden; }
+#picture { margin-top: 1rem; }
+:focus-visible { outline: 2px solid #e4e6ea; outline-offset: 2px; }
+#status.bad { color: #ffb0a0; }
+#status, li { overflow-wrap: anywhere; }
+footer { margin-top: 2rem; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+<h1>moqy</h1>
+<p>Plays a live Media over QUIC broadcast, with the picture as text.</p>
+<form id="form">
+<label>Relay <input name="url" type="url" required placeholder="https://host:4433/moq" autocomplete="url"></label>
+<label>Namespace <input name="namespace" required placeholder="live/camera" autocapitalize="off" spellcheck="false"></label>
+<button>Play</button>
+<button id="stop" type="button" disabled>Stop</button>
+<label class="check"><input id="waveform" type="checkbox"> Draw the sound instead of playing it</label>
+</form>
+<p id="status" role="status"></p>
+<ul id="tracks"></ul>
+</main>
+<pre id="picture" role="img" aria-label="The picture, drawn with characters"></pre>
+<pre id="wave" aria-hidden="true"></pre>
+<footer><a href="https://github.com/mondain/moqy">moqy</a> <span id="version"></span></footer>
+<noscript>This page needs JavaScript and WebAssembly.</noscript>
+<script type="module" src="page.js"></script>
+</body>
+</html>

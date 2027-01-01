@@ -1,5 +1,6 @@
 CMakeLists.txt.user
 /build/
+/web/dist/
 CMakeCache.txt
 CMakeFiles
 CMakeScripts
