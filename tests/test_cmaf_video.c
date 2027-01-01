@@ -79,6 +79,26 @@ int main(int argc, char **argv)
     assert(moqy_decoder_feed(decoder, &object) == 0);
     assert(frames == 1);
     moqy_decoder_destroy(decoder);
+
+    /* The same picture as LOC, with the configuration on the object alone. */
+    static const char codec[] = "avc1.42c00a";
+    moq_media_track_desc_t loc_desc = {0};
+    loc_desc.info.media_type = MOQ_MEDIA_TYPE_VIDEO;
+    loc_desc.codec = (moq_bytes_t){(const uint8_t *)codec, strlen(codec)};
+    decoder = moqy_decoder_create(&loc_desc, on_video, NULL, NULL);
+    assert(decoder != NULL);
+    moq_media_object_t loc = {0};
+    loc.packaging = MOQ_MEDIA_PACKAGING_RAW;
+    loc.payload = fragment.mdat;
+    loc.keyframe = true;
+    loc.metadata.loc.present = MOQ_LOC_METADATA_HAS_VIDEO_CONFIG;
+    loc.metadata.loc.video_config = init.codec_config;
+    assert(moqy_decoder_feed(decoder, &loc) == 0);
+    assert(frames == 2);
+    /* Unchanged, it must not start the decoder over. */
+    assert(moqy_decoder_feed(decoder, &loc) == 0);
+    assert(frames == 3);
+    moqy_decoder_destroy(decoder);
     free(bytes);
     return 0;
 }
