@@ -423,6 +423,13 @@ static void draw(double now)
     app->last_draw = now;
 }
 
+static void say_playing(void)
+{
+    if (app->playing) return;
+    app->playing = true;
+    say(false, "Playing");
+}
+
 static void show_due(double now)
 {
     bool changed = false;
@@ -442,11 +449,9 @@ static void show_due(double now)
         queue_drop(&app->waves);
         changed = changed || now - app->last_draw >= 100;
     }
-    if (changed) draw(now);
-    if (changed && !app->playing) {
-        app->playing = true;
-        say(false, "Playing");
-    }
+    if (!changed) return;
+    draw(now);
+    say_playing();
 }
 
 /* -- What the page calls ----------------------------------------------- */
@@ -672,6 +677,7 @@ EMSCRIPTEN_KEEPALIVE void moqy_web_sound(int id, double pts, int rate, int chann
     if (at < card) return;    /* too late */
     page_play(at, rate, channels, frames, samples);
     app->card_end = at + 1000.0 * frames / rate;
+    say_playing();
 }
 
 /* A decoder broke down, or never could decode this. */
